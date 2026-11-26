@@ -1,36 +1,60 @@
-// A working best-site-01 entry (Node 22, standard library only): the site is this directory's app/ folder, plain
-// static files a browser opens at app/index.html (ES modules, CSS, no build step), its content held in its own files:
-// nothing it runs, styles or shows loads over the network. The program hands it in: it copies app/ and screenshots/
-// from beside this file to /output and writes /output/dossier.json, the summary the judge reads (your screenshots, the
-// first load's files and bytes, and your source), with the vendored make.fun library. Leave vendor/makefun-frontend.ts
-// as it is: the scorer requires dossier.json to be byte for byte what its own copy writes.
+// HomeLedger — the hand-in program for the household budget site.
 //
-// A starting point, not a winner: a plain recipe collection, a list of recipes and a page for each. Build the site the
-// brief asks for in app/ (its content, ease of use, a phone layout, its look), put 3 or 4 PNG or JPEG screenshots of
-// it running in screenshots/ (the first by name is the cover; one may be a 390 x 844 phone view; shots.json says which
-// views this starter's were taken of), and run it.
+// This program gathers the finished site and hands it to make.fun: it
+// copies the site's own files (app/) and the screenshots of the running
+// site (screenshots/) into the output directory, then asks the kit's
+// dossier builder to describe everything in dossier.json. The grader
+// rebuilds that dossier from the same files and expects the two to match
+// byte for byte, so this program adds nothing of its own — it only moves
+// files and lets the library do the describing.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// It runs on Node 22 with the standard library only. Where the output
+// should go comes from MAKEFUN_OUTPUT_DIR; outside the grader that
+// defaults to /output.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { buildDossier } from './vendor/makefun-frontend.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// How much the dossier may hold, from the competition's gate: the text
+// of the site's source, at most four screenshots of at most 256 KiB
+// each, and the app itself at most 993 entries and 16 MiB in all.
+const TEXT_BUDGET = 163840;
+const SHOT_COUNT = 4;
+const SHOT_BUDGET = 262144;
+const APP_ENTRY_BUDGET = 993;
+const APP_BYTE_BUDGET = 16777216;
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// The two trees this repository hands in, named beside this file.
+const TREES_TO_HAND_IN = ['app', 'screenshots'] as const;
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files and directories in app/ or
-// 16 MiB of app files: app/ counts beside /output's own 1000-entry cap, its screenshots/ and dossier.json).
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
-);
+// This file's own directory is the repository root.
+const repoRoot = dirname(fileURLToPath(import.meta.url));
+
+// The grader sets MAKEFUN_OUTPUT_DIR; anywhere else, /output stands in.
+const handInDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+
+/** Move one whole tree (app/ or screenshots/) into the output directory. */
+function handInTree(treeName: string): void {
+  cpSync(join(repoRoot, treeName), join(handInDir, treeName), {
+    recursive: true,
+  });
+}
+
+mkdirSync(handInDir, { recursive: true });
+for (const treeName of TREES_TO_HAND_IN) {
+  handInTree(treeName);
+}
+
+// The library reads the freshly copied trees and writes the dossier
+// from them; the same trees always give the same bytes.
+const dossier = buildDossier(handInDir, {
+  text_max_bytes: TEXT_BUDGET,
+  screenshots: { max: SHOT_COUNT, max_bytes: SHOT_BUDGET },
+  app_max_files: APP_ENTRY_BUDGET,
+  app_max_bytes: APP_BYTE_BUDGET,
+});
+
+writeFileSync(join(handInDir, 'dossier.json'), dossier);
