@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeLedger — Household Budget</title>
+<link rel="stylesheet" href="style.css">
+<script src="data.js" defer></script>
+<script src="charts.js" defer></script>
+<script src="views.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#/">HomeLedger</a>
+    <span class="brand-tag">household budget</span>
+    <nav class="main-nav" aria-label="Main">
+      <a href="#/" data-route="">Dashboard</a>
+      <a href="#/budget" data-route="budget">Budget</a>
+      <a href="#/transactions" data-route="transactions">Transactions</a>
+      <a href="#/bills" data-route="bills">Bills &amp; recurring</a>
+      <a href="#/goals" data-route="goals">Savings goals</a>
+    </nav>
+    <label class="month-picker">
+      Month
+      <select id="monthSelect" aria-label="Month">
+        <option value="2026-11">November 2026</option>
+        <option value="2026-10">October 2026</option>
+      </select>
+    </label>
+  </div>
+</header>
+<main id="app" aria-live="polite"></main>
+<footer class="site-footer">
+  <p>HomeLedger keeps one household's money in one place. Figures shown are the household's own records for the selected month; changes you make are saved in this browser only.</p>
+</footer>
+</body>
+</html>
